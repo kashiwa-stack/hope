@@ -30,7 +30,7 @@ import requests
 # ============================================================
 KEYWORDS_FILE   = "hope-kids_keywords.xlsx"
 USED_FILE       = "used_keywords.json"
-WP_POST_STATUS  = "draft"     # 下書き投稿（確認してからpublishに変更可）
+WP_POST_STATUS  = os.environ.get("WP_POST_STATUS", "draft")  # 通常は下書き。daily_publish.py から実行するときは publish
 PRIORITY_ORDER  = ["高", "中", "低"]
 
 # ============================================================
