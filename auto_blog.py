@@ -6,7 +6,7 @@ HOPE ブログ全自動生成スクリプト
 
 必要な環境変数（GitHub Secrets に設定すること）:
   ANTHROPIC_API_KEY   : AnthropicのAPIキー
-  OPENAI_API_KEY      : OpenAIのAPIキー（画像生成用。未設定時は画像なしで投稿）
+  PEXELS_API_KEY      : PexelsのAPIキー（アイキャッチ画像用。未設定時は画像なしで投稿）
   WP_URL              : WordPressサイトURL（例: https://hope-kids.com）
   WP_USERNAME         : WordPressのユーザー名（例: admin）
   WP_APP_PASSWORD     : WordPressのアプリケーションパスワード
@@ -24,7 +24,6 @@ from pathlib import Path
 import anthropic
 import openpyxl
 import requests
-from openai import OpenAI
 
 # ============================================================
 # 設定
@@ -233,29 +232,58 @@ HTML形式で記事本文のみを出力してください。
 # 画像生成（DALL-E 3）
 # ============================================================
 
+IMAGE_SEARCH_MAP = {
+    "通級":     ["asian boy school classroom", "japanese child school desk study", "child studying book pencil"],
+    "ことば":   ["asian mother child communication", "japanese family talking smile", "parent child reading together"],
+    "言語":     ["asian boy language learning", "child book reading smile asia", "japanese child learning activity"],
+    "吃音":     ["asian boy speaking confidence", "child communication talk", "asian child talk smile"],
+    "場面緘黙": ["calm child japanese indoor", "quiet shy child support", "asian child indoor peaceful"],
+    "発達":     ["asian boy outdoor play happy", "children playing park asia", "child drawing painting creative"],
+    "構音":     ["asian boy mouth speech practice", "japanese child sing voice", "speech practice child boy"],
+    "サ行":     ["asian boy talking lesson", "japanese child practice speech", "boy speech therapy session"],
+    "読み書き": ["asian boy reading book", "japanese child writing study", "asian student study desk"],
+    "聴覚":     ["asian child listen music headphone", "japanese child doctor checkup"],
+    "自閉":     ["japanese child creative activity", "asian boy puzzle play focus"],
+    "訓練":     ["child rehabilitation indoor", "asian boy therapy exercise"],
+    "支援":     ["japanese family home smile", "asian mother son indoor", "japanese parent child together"],
+    "相談":     ["japanese family consultation smile", "parent child discussion warm"],
+    "幼児":     ["asian toddler boy play", "japanese baby child happy", "young child smile play asia"],
+    "小学":     ["asian boy elementary school", "child backpack school asia"],
+    "保育":     ["japanese nursery child play", "asian children group activity"],
+    "費用":     ["japanese family budget planning", "family finance discussion"],
+    "柏市":     ["japanese suburb family home", "japan suburb child outdoor"],
+    "流山市":   ["japanese family park walk", "asian family park weekend"],
+}
+IMAGE_DEFAULTS = [
+    "asian boy child learning smile",
+    "japanese family home warm",
+    "asian girl child outdoor happy play",
+    "japanese mother child indoor",
+]
+
+
 def generate_image(kw: dict) -> bytes:
-    """DALL-E 3でアイキャッチ画像を生成して画像データを返す"""
-    client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
-
-    # テーマに合ったプロンプトを作成
-    image_prompt = f"""A warm and reassuring flat illustration for a Japanese children's speech therapy blog.
-Theme: "{kw['keyword']}" — targeting worried Japanese mothers aged 30-40.
-Style: Soft pastel colors, gentle and hopeful atmosphere, clean flat illustration style.
-Scene: A caring scene of a mother and young child (age 1-6) communicating warmly —
-playing, reading together, or a gentle speech therapist visiting their home.
-No text. No letters. No words in the image.
-Horizontal format (16:9). Child-friendly. Professional yet approachable."""
-
-    print(f"🎨 DALL-E 2で画像を生成中...")
-    response = client.images.generate(
-        model="dall-e-2",
-        prompt=image_prompt,
-        size="1024x1024",
-        n=1,
+    """Pexelsからアジア系の写真を取得して画像データを返す"""
+    text = f"{kw['keyword']} {kw['title']}"
+    candidates = IMAGE_DEFAULTS
+    for jp, cands in IMAGE_SEARCH_MAP.items():
+        if jp in text:
+            candidates = cands
+            break
+    term = random.choice(candidates)
+    print(f"🖼️ Pexelsで画像検索: {term}")
+    r = requests.get(
+        "https://api.pexels.com/v1/search",
+        headers={"Authorization": os.environ["PEXELS_API_KEY"]},
+        params={"query": term, "per_page": 15, "orientation": "landscape", "size": "large"},
+        timeout=20,
     )
-
-    image_url = response.data[0].url
-    img_response = requests.get(image_url, timeout=30)
+    r.raise_for_status()
+    photos = r.json().get("photos", [])
+    if not photos:
+        raise ValueError(f"'{term}' で写真が見つかりませんでした")
+    photo = random.choice(photos)
+    img_response = requests.get(photo["src"]["large2x"], timeout=30)
     img_response.raise_for_status()
     return img_response.content
 
@@ -278,7 +306,7 @@ def upload_image_to_wp(image_bytes: bytes, filename: str) -> int:
     wp_url = os.environ["WP_URL"].rstrip("/")
     headers = get_wp_auth()
     headers["Content-Disposition"] = f'attachment; filename="{filename}"'
-    headers["Content-Type"] = "image/png"
+    headers["Content-Type"] = "image/jpeg"
 
     print(f"⬆️ WordPressに画像をアップロード中...")
     response = requests.post(
@@ -396,17 +424,20 @@ def post_to_wordpress(article_text: str, kw: dict, media_id: int = 0) -> str:
     # 認証テスト（/users/me で認証が通るか確認）
     print(f"🌐 投稿先URL: {wp_url}")
     print(f"🔑 WordPress認証テスト中...")
-    auth_test = requests.get(
-        f"{wp_url}/wp-json/wp/v2/users/me",
-        headers=auth_headers,
-        timeout=10,
-    )
-    if auth_test.status_code == 200:
-        me = auth_test.json()
-        print(f"   ✅ 認証OK: ユーザー={me.get('name')} / ロール={me.get('roles')}")
-    else:
-        print(f"   ⚠️ 認証テスト失敗: HTTP {auth_test.status_code}")
-        print(f"   詳細: {auth_test.text[:300]}")
+    try:
+        auth_test = requests.get(
+            f"{wp_url}/wp-json/wp/v2/users/me",
+            headers=auth_headers,
+            timeout=30,
+        )
+        if auth_test.status_code == 200:
+            me = auth_test.json()
+            print(f"   ✅ 認証OK: ユーザー={me.get('name')} / ロール={me.get('roles')}")
+        else:
+            print(f"   ⚠️ 認証テスト失敗: HTTP {auth_test.status_code}")
+            print(f"   詳細: {auth_test.text[:300]}")
+    except Exception as auth_err:
+        print(f"   ⚠️ 認証テストがタイムアウト/エラー（スキップして投稿続行）: {auth_err}")
 
     print(f"📤 WordPressに記事を投稿中...")
     response = requests.post(
@@ -446,20 +477,20 @@ def main():
 
     # 3. 画像生成（失敗しても記事投稿は続行する）
     media_id = 0
-    openai_key = os.environ.get("OPENAI_API_KEY", "")
-    if openai_key:
+    pexels_key = os.environ.get("PEXELS_API_KEY", "")
+    if pexels_key:
         try:
             image_bytes = generate_image(kw)
             print(f"✅ 画像生成完了（{len(image_bytes) // 1024}KB）")
 
             # 4. 画像アップロード
-            filename = f"hope-blog-{kw['no']}-{datetime.now().strftime('%Y%m%d')}.png"
+            filename = f"hope-blog-{kw['no']}-{datetime.now().strftime('%Y%m%d')}.jpg"
             media_id = upload_image_to_wp(image_bytes, filename)
             print(f"✅ 画像アップロード完了")
         except Exception as img_err:
             print(f"⚠️ 画像生成/アップロード失敗（スキップして記事投稿を続行）: {img_err}")
     else:
-        print("⚠️ OPENAI_API_KEY 未設定のため画像生成をスキップ")
+        print("⚠️ PEXELS_API_KEY 未設定のため画像をスキップ")
 
     # 5. 記事投稿
     post_url = post_to_wordpress(article_text, kw, media_id)
