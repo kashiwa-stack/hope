@@ -111,9 +111,29 @@ def revert_never_publish():
             print(f"↩️ 公開されていたので下書きに戻しました: #{pid}")
 
 
+def published_within_hours(hours=20):
+    """直近hours時間以内にブログ記事（IDがMIN_ARTICLE_ID以上）を公開済みか"""
+    r = requests.get(
+        f"{WP_URL}/wp-json/wp/v2/posts",
+        headers=auth(),
+        params={"status": "publish", "orderby": "date", "order": "desc", "per_page": 20, "_fields": "id,date_gmt"},
+        timeout=60,
+    )
+    r.raise_for_status()
+    for p in r.json():
+        if p["id"] < MIN_ARTICLE_ID:
+            continue
+        last = datetime.fromisoformat(p["date_gmt"]).replace(tzinfo=timezone.utc)
+        return datetime.now(timezone.utc) - last < timedelta(hours=hours)
+    return False
+
+
 def main():
     revert_never_publish()
     fix_recent_published()
+    if published_within_hours(20):
+        print("⏭️ 直近20時間以内に公開済みなので、今回は公開しません")
+        return
     drafts = [d for d in get_posts("draft", "asc", per_page=100) if d["id"] >= MIN_ARTICLE_ID]
     if drafts:
         print("📋 下書きが残っているので、古い1本を公開します")
