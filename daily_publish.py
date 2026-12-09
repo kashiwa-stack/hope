@@ -22,15 +22,15 @@ def auth():
     return {"Authorization": f"Basic {token}"}
 
 
-def get_posts(status, order):
+def get_posts(status, order, per_page=1):
     r = requests.get(
         f"{WP_URL}/wp-json/wp/v2/posts",
         headers=auth(),
         params={
             "status": status,
-            "orderby": "date",
+            "orderby": "id",
             "order": order,
-            "per_page": 1,
+            "per_page": per_page,
             "context": "edit",
             "_fields": "id,title,date_gmt,content,link",
         },
@@ -42,12 +42,14 @@ def get_posts(status, order):
 
 def has_symbols(raw):
     """# や ** など、読者に違和感を与える記号が残っているか"""
-    return bool(re.search(r"^\s*#{1,6}\s|\*\*|^\s*[*]\s|^\s*-{3,}\s*$", raw, re.M))
+    return bool(re.search(r"```|^\s*#{1,6}\s|\*\*|^\s*[*]\s|^\s*-{3,}\s*$", raw, re.M))
 
 
 def clean_content(raw):
     """Markdown記号をHTMLに直し、残った記号も取り除く"""
     import markdown
+    raw = re.sub(r"^\s*```[a-zA-Z]*\s*", "", raw)
+    raw = re.sub(r"\s*```\s*$", "", raw)
     raw = re.sub(r"^\s*# .*\n", "", raw, count=1)  # 先頭のタイトル行は除く
     html = markdown.markdown(raw, extensions=["extra"])
     html = html.replace("**", "")
@@ -73,7 +75,24 @@ def publish(post):
     print(f"✅ 公開しました: #{post['id']} 「{title}」 {r.json().get('link', '')}")
 
 
+def fix_recent_published():
+    """直近に公開した記事に記号などが残っていたら、HTMLに直す"""
+    for p in get_posts("publish", "desc", per_page=5):
+        raw = p.get("content", {}).get("raw", "")
+        if not has_symbols(raw):
+            continue
+        r = requests.post(
+            f"{WP_URL}/wp-json/wp/v2/posts/{p['id']}",
+            headers={**auth(), "Content-Type": "application/json"},
+            json={"content": clean_content(raw)},
+            timeout=60,
+        )
+        r.raise_for_status()
+        print(f"🧹 記号を直しました: #{p['id']}")
+
+
 def main():
+    fix_recent_published()
     drafts = get_posts("draft", "asc")
     if drafts:
         print("📋 下書きが残っているので、古い1本を公開します")
