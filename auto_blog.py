@@ -39,7 +39,7 @@ PRIORITY_ORDER  = ["高", "中", "低"]
 HOPE_SERVICE_INFO = """
 【サービス概要】
 名称: ことばの相談室・訪問訓練 HOPE
-代表: 関口 亮（言語聴覚士・国家資格保有）
+運営者: 言語聴覚士（国家資格保有）
 所在地: 千葉県柏市若柴2-8 三貴ハウス207号室
 対応エリア: 柏市・流山市を中心に千葉・茨城・埼玉・東京（訪問対応あり）
 サービス: 言語聴覚士による訪問・通所の言語訓練（自費・保険外・診断書不要）
@@ -96,6 +96,8 @@ BLOG_RULES = """
 - 箇条書きや「3つのポイント」を多用しない。記事全体で1〜2か所まで
 - 見出しは堅い名詞止めだけにせず、「〇〇って治るの？」「様子を見ていい？」のように、お母さんの言葉に近いものを混ぜる
 - 「〜することが可能です」「〜を行います」など硬い表現は、「〜できます」「〜します」にする
+
+- 執筆者の個人名（関口など）は一切書かない。「言語聴覚士の〇〇が解説します」のような名乗りや自己紹介もしない。必要なときは「私」「当相談室の言語聴覚士」とだけ書く
 
 ■ 禁止事項
 - 競合他社の実名
@@ -190,7 +192,7 @@ def generate_article(kw: dict) -> str:
 
     format_hint = FORMAT_GUIDE.get(kw["format"], "解説記事形式で書く（約2000字）")
 
-    prompt = f"""あなたは言語聴覚士（国家資格）の関口亮として、以下の条件でWordPressブログ記事を書いてください。
+    prompt = f"""あなたは言語聴覚士（国家資格）として、以下の条件でWordPressブログ記事を書いてください。
 
 {HOPE_SERVICE_INFO}
 
@@ -226,7 +228,6 @@ HTML形式で記事本文のみを出力してください。
 タグ: {kw['keyword']}, 柏市, 流山市, 言語聴覚士
 パーマリンク: （英語スラッグ例を提案）
 メタディスクリプション（120字以内）: （検索意図に応答する文）
-投稿者名: 関口 亮（代表・言語聴覚士）
 """
 
     print(f"📝 Claude APIで記事を生成中: {kw['title']}")
@@ -244,7 +245,7 @@ HTML形式で記事本文のみを出力してください。
 # ============================================================
 
 IMAGE_SEARCH_MAP = {
-    "通級":     ["school hallway japan", "classroom desk empty sunlight", "pencil notebook desk"],
+    "通級":     ["japanese school hallway", "classroom desk empty sunlight", "school backpack desk"],
     "ことば":   ["picture book open", "wooden toys table", "soft light window room"],
     "言語":     ["picture book open", "alphabet blocks wooden", "children books shelf"],
     "吃音":     ["calm lake morning", "green leaves sunlight", "blue sky clouds"],
@@ -253,13 +254,13 @@ IMAGE_SEARCH_MAP = {
     "構音":     ["wooden toys table", "balloon colorful sky", "soap bubbles sunlight"],
     "サ行":     ["picture book open", "pencil notebook desk", "soap bubbles sunlight"],
     "読み書き": ["pencil notebook desk", "open notebook pencil", "books stack desk"],
-    "聴覚":     ["headphones desk", "wind chime summer", "sound wave water ripple"],
+    "聴覚":     ["headphones desk", "wind chime summer", "water ripple calm"],
     "自閉":     ["colorful puzzle pieces", "sand garden pattern", "soft pastel texture"],
     "訓練":     ["wooden toys table", "building blocks colorful", "pencil notebook desk"],
-    "支援":     ["tea cup window light", "japanese house window", "plant sunlight room"],
+    "支援":     ["japanese house living room", "tea cup window light", "plant sunlight room"],
     "相談":     ["tea cup window light", "notebook pen desk", "japanese house entrance"],
-    "幼児":     ["wooden toys table", "balloon colorful sky", "stuffed toy sunlight"],
-    "小学":     ["school backpack desk", "classroom desk empty sunlight", "pencil case notebook"],
+    "幼児":     ["wooden toys table", "balloon colorful sky", "toy room kids"],
+    "小学":     ["school backpack desk", "japanese classroom empty", "pencil case notebook"],
     "保育":     ["kindergarten room toys", "colorful building blocks", "picture book open"],
     "費用":     ["calculator notebook desk", "coins jar piggy bank", "notebook pen coffee"],
     "柏市":     ["japanese residential street", "chiba japan town", "japanese neighborhood trees"],
@@ -269,8 +270,10 @@ IMAGE_DEFAULTS = [
     "soft morning light window",
     "green leaves sunlight",
     "wooden toys table",
-    "blue sky clouds",
+    "japanese house living room",
     "picture book open",
+    "japanese classroom empty",
+    "toy room kids",
     "spring flowers field",
 ]
 
