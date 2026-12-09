@@ -12,54 +12,37 @@ PEXELS_API_KEY = os.environ.get("PEXELS_API_KEY", "")
 
 # キーワード → Pexels検索ワードリスト（複数候補から記事番号で選択 → 多様性確保）
 KEYWORD_MAP = {
-    "通級":     ["asian boy school classroom", "japanese child school desk study",
-                 "elementary school classroom asia", "child studying book pencil"],
-    "ことば":   ["asian mother child communication", "japanese family talking smile",
-                 "asian girl speech smile", "parent child reading together"],
-    "言語":     ["speech therapy child asian", "asian boy language learning",
-                 "child book reading smile asia", "japanese child learning activity"],
-    "吃音":     ["asian boy speaking confidence", "child communication talk",
-                 "japanese boy presentation school", "asian child talk smile"],
-    "場面緘黙": ["calm child japanese indoor", "quiet shy child support",
-                 "japanese child nature calm", "asian child indoor peaceful"],
-    "発達":     ["asian boy outdoor play happy", "japanese child development activity",
-                 "children playing park asia", "child drawing painting creative"],
-    "構音":     ["asian boy mouth speech practice", "japanese child sing voice",
-                 "child therapy session indoor", "speech practice child boy"],
-    "サ行":     ["asian boy talking lesson", "japanese child practice speech",
-                 "child language practice indoor", "boy speech therapy session"],
-    "読み書き": ["asian boy reading book", "japanese child writing study",
-                 "child notebook pencil school", "asian student study desk"],
-    "聴覚":     ["child hearing test clinic", "asian child listen music headphone",
-                 "ear health child medical", "japanese child doctor checkup"],
-    "自閉":     ["child sensory play indoor", "japanese child creative activity",
-                 "child therapy calm indoor", "asian boy puzzle play focus"],
-    "訓練":     ["speech therapist child session", "child rehabilitation indoor",
-                 "asian boy therapy exercise", "professional child therapy"],
-    "支援":     ["japanese family home smile", "asian mother son indoor",
-                 "family support home care", "japanese parent child together"],
-    "相談":     ["japanese family consultation smile", "asian parent talk adult",
-                 "family meeting indoor table", "parent child discussion warm"],
-    "幼児":     ["asian toddler boy play", "japanese baby child happy",
-                 "toddler indoor play colorful", "young child smile play asia"],
-    "小学":     ["asian boy elementary school", "japanese school child study",
-                 "child backpack school asia", "asian student classroom boy"],
-    "保育":     ["japanese nursery child play", "kindergarten asia children play",
-                 "childcare center indoor play", "asian children group activity"],
-    "費用":     ["japanese family budget planning", "asian adult consultation desk",
-                 "medical consultation professional", "family finance discussion"],
-    "柏市":     ["japanese suburb family home", "chiba japan neighborhood",
-                 "japanese residential area green", "japan suburb child outdoor"],
-    "流山市":   ["japanese family park walk", "japan suburb child nature",
-                 "japanese outdoor family smile", "asian family park weekend"],
+    "通級":     ["japanese school hallway", "classroom desk empty sunlight", "school backpack desk"],
+    "ことば":   ["picture book open", "wooden toys table", "soft light window room"],
+    "言語":     ["picture book open", "alphabet blocks wooden", "children books shelf"],
+    "吃音":     ["calm lake morning", "green leaves sunlight", "blue sky clouds"],
+    "場面緘黙": ["quiet forest path", "soft morning light window", "calm water reflection"],
+    "発達":     ["building blocks colorful", "crayons colorful drawing", "spring flowers field"],
+    "構音":     ["wooden toys table", "balloon colorful sky", "soap bubbles sunlight"],
+    "サ行":     ["picture book open", "pencil notebook desk", "soap bubbles sunlight"],
+    "読み書き": ["pencil notebook desk", "open notebook pencil", "books stack desk"],
+    "聴覚":     ["headphones desk", "wind chime summer", "water ripple calm"],
+    "自閉":     ["colorful puzzle pieces", "sand garden pattern", "soft pastel texture"],
+    "訓練":     ["wooden toys table", "building blocks colorful", "pencil notebook desk"],
+    "支援":     ["japanese house living room", "tea cup window light", "plant sunlight room"],
+    "相談":     ["tea cup window light", "notebook pen desk", "japanese house entrance"],
+    "幼児":     ["wooden toys table", "balloon colorful sky", "toy room kids"],
+    "小学":     ["school backpack desk", "japanese classroom empty", "pencil case notebook"],
+    "保育":     ["kindergarten room toys", "colorful building blocks", "picture book open"],
+    "費用":     ["calculator notebook desk", "coins jar piggy bank", "notebook pen coffee"],
+    "柏市":     ["japanese residential street", "chiba japan town", "japanese neighborhood trees"],
+    "流山市":   ["japanese river park", "japan town sunset", "japanese park cherry blossom"],
 }
 
 DEFAULT_SEARCH_LIST = [
-    "asian boy child learning smile",
-    "japanese family home warm",
-    "asian child outdoor happy play",
-    "japanese mother child indoor",
-    "child development learning asia",
+    "soft morning light window",
+    "green leaves sunlight",
+    "wooden toys table",
+    "japanese house living room",
+    "picture book open",
+    "japanese classroom empty",
+    "toy room kids",
+    "spring flowers field",
 ]
 
 
@@ -108,7 +91,7 @@ def fetch_pexels_image(search_term: str) -> bytes:
         headers=headers,
         params={
             "query": search_term,
-            "per_page": 5,
+            "per_page": 15,
             "orientation": "landscape",
             "size": "large",
         },
@@ -119,7 +102,8 @@ def fetch_pexels_image(search_term: str) -> bytes:
     if not photos:
         raise ValueError(f"'{search_term}' で写真が見つかりませんでした")
 
-    photo = photos[0]
+    import random
+    photo = random.choice(photos)
     img_url = photo["src"]["large2x"]
     photographer = photo.get("photographer", "Pexels")
     print(f"   📸 写真URL: {img_url[:70]}...")
@@ -179,10 +163,6 @@ for post in drafts:
     title = post.get("title", {}).get("rendered", f"post-{post_id}")
     has_image = post.get("featured_media", 0)
 
-    if has_image:
-        print(f"⏭️  #{post_id}「{title}」→ 画像あり（スキップ）")
-        skipped += 1
-        continue
 
     print(f"\n🖼️  #{post_id}「{title}」")
     try:
