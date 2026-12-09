@@ -237,7 +237,11 @@ HTML形式で記事本文のみを出力してください。
         messages=[{"role": "user", "content": prompt}]
     )
 
-    return message.content[0].text
+    import re as _fence_re
+    text = message.content[0].text.strip()
+    text = _fence_re.sub(r"^```[a-zA-Z]*\s*", "", text)
+    text = _fence_re.sub(r"\s*```\s*$", "", text)
+    return text
 
 
 # ============================================================
@@ -400,6 +404,9 @@ def post_to_wordpress(article_text: str, kw: dict, media_id: int = 0) -> str:
     body = article_text
     if "---【WordPress設定】---" in article_text:
         body = article_text.split("---【WordPress設定】---")[0].strip()
+    import re as _re0
+    body = _re0.sub(r"^```[a-zA-Z]*\s*", "", body)
+    body = _re0.sub(r"\s*```\s*$", "", body).strip()
 
     # WordPress設定の解析
     wp_settings = parse_wp_settings(article_text)
