@@ -86,6 +86,17 @@ BLOG_RULES = """
 - 治療法は適応と家庭相性を書く
 - 神経多様性の視点を入れつつ、支援の必要性もぼかさない
 
+■ 文章のクセ（AIっぽさを消す）※とても重要
+- 「〜が大切です」「〜と言えるでしょう」「〜ではないでしょうか」「いかがでしたか」「〜について解説します」「まとめると」を使わない。使うなら記事全体で1回まで
+- 「ここがポイントです」「必見」「徹底解説」のような決まり文句を使わない
+- 全部の段落を同じ長さ・同じ型（結論→理由→まとめ）にしない。短い一文だけの段落や、少しくだけた言い回しを混ぜる
+- 「〜という方も多いのではないでしょうか」と読者を代弁しすぎない。実際の保護者の声として「うちの子、〇〇なんです」という言葉を1〜2か所入れる
+- 現場の言語聴覚士として話す口調にする。「私がお子さんを見ていて感じるのは」「ご家庭でよく聞くのは」など、一人称を自然に使う（1記事に2〜3回）
+- 名前や年齢を作った具体的な症例は書かない。「よくあるのは、こんな場面です」のように一般化した例にとどめる
+- 箇条書きや「3つのポイント」を多用しない。記事全体で1〜2か所まで
+- 見出しは堅い名詞止めだけにせず、「〇〇って治るの？」「様子を見ていい？」のように、お母さんの言葉に近いものを混ぜる
+- 「〜することが可能です」「〜を行います」など硬い表現は、「〜できます」「〜します」にする
+
 ■ 禁止事項
 - 競合他社の実名
 - 「〇〇は発達障害です」などの断言
@@ -233,32 +244,34 @@ HTML形式で記事本文のみを出力してください。
 # ============================================================
 
 IMAGE_SEARCH_MAP = {
-    "通級":     ["asian boy school classroom", "japanese child school desk study", "child studying book pencil"],
-    "ことば":   ["asian mother child communication", "japanese family talking smile", "parent child reading together"],
-    "言語":     ["asian boy language learning", "child book reading smile asia", "japanese child learning activity"],
-    "吃音":     ["asian boy speaking confidence", "child communication talk", "asian child talk smile"],
-    "場面緘黙": ["calm child japanese indoor", "quiet shy child support", "asian child indoor peaceful"],
-    "発達":     ["asian boy outdoor play happy", "children playing park asia", "child drawing painting creative"],
-    "構音":     ["asian boy mouth speech practice", "japanese child sing voice", "speech practice child boy"],
-    "サ行":     ["asian boy talking lesson", "japanese child practice speech", "boy speech therapy session"],
-    "読み書き": ["asian boy reading book", "japanese child writing study", "asian student study desk"],
-    "聴覚":     ["asian child listen music headphone", "japanese child doctor checkup"],
-    "自閉":     ["japanese child creative activity", "asian boy puzzle play focus"],
-    "訓練":     ["child rehabilitation indoor", "asian boy therapy exercise"],
-    "支援":     ["japanese family home smile", "asian mother son indoor", "japanese parent child together"],
-    "相談":     ["japanese family consultation smile", "parent child discussion warm"],
-    "幼児":     ["asian toddler boy play", "japanese baby child happy", "young child smile play asia"],
-    "小学":     ["asian boy elementary school", "child backpack school asia"],
-    "保育":     ["japanese nursery child play", "asian children group activity"],
-    "費用":     ["japanese family budget planning", "family finance discussion"],
-    "柏市":     ["japanese suburb family home", "japan suburb child outdoor"],
-    "流山市":   ["japanese family park walk", "asian family park weekend"],
+    "通級":     ["school hallway japan", "classroom desk empty sunlight", "pencil notebook desk"],
+    "ことば":   ["picture book open", "wooden toys table", "soft light window room"],
+    "言語":     ["picture book open", "alphabet blocks wooden", "children books shelf"],
+    "吃音":     ["calm lake morning", "green leaves sunlight", "blue sky clouds"],
+    "場面緘黙": ["quiet forest path", "soft morning light window", "calm water reflection"],
+    "発達":     ["building blocks colorful", "crayons colorful drawing", "spring flowers field"],
+    "構音":     ["wooden toys table", "balloon colorful sky", "soap bubbles sunlight"],
+    "サ行":     ["picture book open", "pencil notebook desk", "soap bubbles sunlight"],
+    "読み書き": ["pencil notebook desk", "open notebook pencil", "books stack desk"],
+    "聴覚":     ["headphones desk", "wind chime summer", "sound wave water ripple"],
+    "自閉":     ["colorful puzzle pieces", "sand garden pattern", "soft pastel texture"],
+    "訓練":     ["wooden toys table", "building blocks colorful", "pencil notebook desk"],
+    "支援":     ["tea cup window light", "japanese house window", "plant sunlight room"],
+    "相談":     ["tea cup window light", "notebook pen desk", "japanese house entrance"],
+    "幼児":     ["wooden toys table", "balloon colorful sky", "stuffed toy sunlight"],
+    "小学":     ["school backpack desk", "classroom desk empty sunlight", "pencil case notebook"],
+    "保育":     ["kindergarten room toys", "colorful building blocks", "picture book open"],
+    "費用":     ["calculator notebook desk", "coins jar piggy bank", "notebook pen coffee"],
+    "柏市":     ["japanese residential street", "chiba japan town", "japanese neighborhood trees"],
+    "流山市":   ["japanese river park", "japan town sunset", "japanese park cherry blossom"],
 }
 IMAGE_DEFAULTS = [
-    "asian boy child learning smile",
-    "japanese family home warm",
-    "asian girl child outdoor happy play",
-    "japanese mother child indoor",
+    "soft morning light window",
+    "green leaves sunlight",
+    "wooden toys table",
+    "blue sky clouds",
+    "picture book open",
+    "spring flowers field",
 ]
 
 
