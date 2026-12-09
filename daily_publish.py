@@ -40,25 +40,28 @@ def get_posts(status, order):
     return r.json()
 
 
-def looks_like_markdown(raw):
-    """古い記事に残っている # や ** をHTMLに直す必要があるか"""
-    if re.search(r"<h2|<p>", raw):
-        return False
-    return bool(re.search(r"^#{1,3} |\*\*", raw, re.M))
+def has_symbols(raw):
+    """# や ** など、読者に違和感を与える記号が残っているか"""
+    return bool(re.search(r"^\s*#{1,6}\s|\*\*|^\s*[*]\s|^\s*-{3,}\s*$", raw, re.M))
 
 
-def md_to_html(raw):
+def clean_content(raw):
+    """Markdown記号をHTMLに直し、残った記号も取り除く"""
     import markdown
     raw = re.sub(r"^\s*# .*\n", "", raw, count=1)  # 先頭のタイトル行は除く
-    return markdown.markdown(raw, extensions=["extra"])
+    html = markdown.markdown(raw, extensions=["extra"])
+    html = html.replace("**", "")
+    html = re.sub(r"(?m)^\s*#{1,6}\s+", "", html)
+    html = re.sub(r"<p>\s*[*#]+\s*</p>", "", html)
+    return html
 
 
 def publish(post):
     data = {"status": "publish"}
     raw = post.get("content", {}).get("raw", "")
-    if looks_like_markdown(raw):
-        data["content"] = md_to_html(raw)
-        print("   ℹ️ Markdown記号をHTMLに変換して公開します")
+    if has_symbols(raw):
+        data["content"] = clean_content(raw)
+        print("   ℹ️ # や ** などの記号をHTMLに直して公開します")
     r = requests.post(
         f"{WP_URL}/wp-json/wp/v2/posts/{post['id']}",
         headers={**auth(), "Content-Type": "application/json"},
