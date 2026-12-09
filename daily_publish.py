@@ -14,6 +14,8 @@ import requests
 
 WP_URL = os.environ["WP_URL"].rstrip("/")
 GAP_DAYS = 3  # 下書きがなくなった後の更新間隔（日）
+MIN_ARTICLE_ID = 3000  # 自動生成した記事のID（これより小さい下書きはブログ記事ではないので公開しない）
+NEVER_PUBLISH = [222]  # 公開してはいけないページ（テーマのダミーページ）。公開されていたら下書きに戻す
 
 
 def auth():
@@ -79,7 +81,7 @@ def fix_recent_published():
     """直近に公開した記事に記号などが残っていたら、HTMLに直す"""
     for p in get_posts("publish", "desc", per_page=5):
         raw = p.get("content", {}).get("raw", "")
-        if not has_symbols(raw):
+        if p["id"] in NEVER_PUBLISH or p["id"] < MIN_ARTICLE_ID or not has_symbols(raw):
             continue
         r = requests.post(
             f"{WP_URL}/wp-json/wp/v2/posts/{p['id']}",
@@ -91,9 +93,28 @@ def fix_recent_published():
         print(f"🧹 記号を直しました: #{p['id']}")
 
 
+def revert_never_publish():
+    for pid in NEVER_PUBLISH:
+        r = requests.get(
+            f"{WP_URL}/wp-json/wp/v2/posts/{pid}",
+            headers=auth(),
+            params={"context": "edit", "_fields": "id,status"},
+            timeout=60,
+        )
+        if r.ok and r.json().get("status") == "publish":
+            requests.post(
+                f"{WP_URL}/wp-json/wp/v2/posts/{pid}",
+                headers={**auth(), "Content-Type": "application/json"},
+                json={"status": "draft"},
+                timeout=60,
+            ).raise_for_status()
+            print(f"↩️ 公開されていたので下書きに戻しました: #{pid}")
+
+
 def main():
+    revert_never_publish()
     fix_recent_published()
-    drafts = get_posts("draft", "asc")
+    drafts = [d for d in get_posts("draft", "asc", per_page=100) if d["id"] >= MIN_ARTICLE_ID]
     if drafts:
         print("📋 下書きが残っているので、古い1本を公開します")
         publish(drafts[0])
