@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-毎日1回実行するスクリプト
-  1. 下書きが残っていれば、いちばん古い1本を公開する
+1日2回（朝10時・夕方6時）実行するスクリプト
+  1. 下書きが残っていれば、いちばん古い1本を公開する（1日2本）
   2. 下書きがなくなったら、前回の公開から3日以上たっていれば、
      新しい記事を生成して公開する（それ以外の日は何もしない）
 """
@@ -111,7 +111,7 @@ def revert_never_publish():
             print(f"↩️ 公開されていたので下書きに戻しました: #{pid}")
 
 
-def published_within_hours(hours=20):
+def published_within_hours(hours=6):
     """直近hours時間以内にブログ記事（IDがMIN_ARTICLE_ID以上）を公開済みか"""
     r = requests.get(
         f"{WP_URL}/wp-json/wp/v2/posts",
@@ -131,8 +131,8 @@ def published_within_hours(hours=20):
 def main():
     revert_never_publish()
     fix_recent_published()
-    if published_within_hours(20):
-        print("⏭️ 直近20時間以内に公開済みなので、今回は公開しません")
+    if published_within_hours(6):
+        print("⏭️ 直近6時間以内に公開済みなので、今回は公開しません（二重公開の防止）")
         return
     drafts = [d for d in get_posts("draft", "asc", per_page=100) if d["id"] >= MIN_ARTICLE_ID]
     if drafts:
