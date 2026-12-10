@@ -10,7 +10,7 @@ import base64
 import requests
 import anthropic
 
-WORDS = ["異常", "手遅れ", "放置", "今すぐ", "危険", "深刻", "取り返し", "早急", "一刻", "監修"]
+WORDS = ["関口", "国家資格"]
 WP_URL = os.environ["WP_URL"].rstrip("/")
 token = base64.b64encode(
     f'{os.environ["WP_USERNAME"]}:{os.environ["WP_APP_PASSWORD"]}'.encode()
@@ -20,16 +20,16 @@ client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 BLOCK = re.compile(r"<(p|li|h2|h3|td)\b[^>]*>.*?</\1>", re.S | re.I)
 
 PROMPT = """次の文章は、お子さんのことばの相談室のブログ記事から取り出した一部分です。
-読むお母さんが安心できる、寄り添う書き方に直してください。
+次のルールで、自然な日本語に直してください。
 
 ルール:
-- 意味や事実は変えない。医学的に不正確になる変更はしない
-- 「異常」「手遅れ」「放置すると」「今すぐ」「危険」「深刻」「早急」など、不安をあおる言い方を、穏やかで正確な言い方に言い換える
-  （例：「個人差があります」「気になるときは相談できます」「早めに相談すると安心です」）
-- 「聴力に異常がないか」など、医療として中立な使い方は、そのままでよい
-- 「監修」という言葉は使わず、「解説」などにする
+- 個人名（「関口」「関口亮」など）は書かない。「代表の関口亮」は「代表の言語聴覚士」「当相談室の言語聴覚士」などにする
+- 「国家資格」「国家資格保有」「国家資格を持つ」などの言葉は使わず、「言語聴覚士」「専門職」「専門家」などにする。
+  「国家資格者です」のような職業の説明は、「ことばや聞こえの専門職です」のように、意味が通るように言い換える
+- 意味や事実は変えない。HOPE（ことばの相談室・訪問訓練）の紹介としての役割は残す
+- 「異常」「手遅れ」「今すぐ」「危険」など不安をあおる言い方が残っていたら、穏やかな言い方にする
 - HTMLタグ（strong, u, span style など）と、いちばん外側のタグ（p, li, h2, h3, td）は、そのまま残す
-- 長さはほぼ同じにする。名前の名乗りはしない
+- 長さはほぼ同じにする
 - 入力と同じ数・同じ順の、文字列のJSON配列だけを返す（説明やコードブロックは付けない）
 
 入力:
@@ -62,7 +62,7 @@ def rewrite(blocks):
 posts, page = [], 1
 while True:
     r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts", headers=HEAD,
-                     params={"status": "draft", "per_page": 100, "page": page, "orderby": "id", "order": "asc",
+                     params={"status": "draft,publish", "per_page": 100, "page": page, "orderby": "id", "order": "asc",
                              "context": "edit", "_fields": "id,title,content"}, timeout=90)
     if r.status_code == 400 or not r.json():
         break
