@@ -13,6 +13,7 @@ from datetime import datetime, timezone, timedelta
 import requests
 
 WP_URL = os.environ["WP_URL"].rstrip("/")
+RAMP_UNTIL_TOTAL = int(os.environ.get("RAMP_UNTIL_TOTAL", "0"))  # 公開済みがこの本数になるまでは、間隔をあけずに公開する（0なら使わない）
 GAP_DAYS = 3  # 下書きがなくなった後の更新間隔（日）
 MIN_ARTICLE_ID = int(os.environ.get("MIN_ARTICLE_ID", "3000"))  # これより小さいIDは自動生成記事ではないので触らない
 NEVER_PUBLISH = [222] if os.environ.get("SITE", "kashiwa") == "kashiwa" else []  # 公開してはいけないページ（柏のテーマのダミーページ）
@@ -129,6 +130,18 @@ def published_within_hours(hours=6):
     return False
 
 
+def count_published():
+    """公開済みの記事の合計数"""
+    r = requests.get(
+        f"{WP_URL}/wp-json/wp/v2/posts",
+        headers=auth(),
+        params={"status": "publish", "per_page": 1, "_fields": "id"},
+        timeout=60,
+    )
+    r.raise_for_status()
+    return int(r.headers.get("X-WP-Total", "0"))
+
+
 def main():
     revert_never_publish()
     fix_recent_published()
@@ -142,8 +155,11 @@ def main():
         return
 
     print("📋 下書きはありません。前回の公開日を確認します")
+    ramping = RAMP_UNTIL_TOTAL > 0 and count_published() < RAMP_UNTIL_TOTAL
+    if ramping:
+        print(f"🚀 公開済みが{RAMP_UNTIL_TOTAL}本になるまでは、1日2回のペースで公開します")
     latest = get_posts("publish", "desc")
-    if latest:
+    if latest and not ramping:
         last = datetime.fromisoformat(latest[0]["date_gmt"]).replace(tzinfo=timezone.utc)
         elapsed = datetime.now(timezone.utc) - last
         print(f"   前回の公開: {last:%Y-%m-%d %H:%M} UTC（{elapsed.days}日前）")
