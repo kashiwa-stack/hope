@@ -115,6 +115,59 @@ BLOG_RULES = """
 - 「必ず治ります」など根拠のない断定
 """
 
+# ============================================================
+# サイト切り替え（SITE=yokohama のとき横浜向けにする。未指定は柏）
+# ============================================================
+SITE = os.environ.get("SITE", "kashiwa")
+YOKOHAMA_AREA = (
+    "横浜市全域（鶴見区・神奈川区・西区・中区・南区・保土ケ谷区・磯子区・金沢区・港北区・戸塚区・"
+    "港南区・旭区・緑区・瀬谷区・栄区・都筑区・青葉区・泉区。近隣地域も訪問可能）"
+)
+if SITE == "yokohama":
+    USED_FILE = "used_keywords_yokohama.json"
+
+
+def adapt_for_site(text):
+    """横浜サイト用に、地域名・URLを置き換える（柏のときは何もしない）"""
+    if SITE != "yokohama" or not isinstance(text, str):
+        return text
+    text = text.replace("所在地: 千葉県柏市若柴2-8 三貴ハウス207号室\n", "")
+    text = text.replace("対応エリア: 柏市・流山市を中心に千葉・茨城・埼玉・東京（訪問対応あり）",
+                        "対応エリア: " + YOKOHAMA_AREA)
+    text = text.replace("https://hope-kids.com", "https://yokohama.hope-kids.com")
+    text = text.replace("柏市・流山市", "横浜市").replace("柏市, 流山市", "横浜市")
+    text = text.replace("柏市", "横浜市").replace("流山市", "横浜市")
+    text = text.replace("千葉・茨城・埼玉・東京", "神奈川・東京")
+    return text
+
+
+def adapt_keywords(keywords):
+    """横浜用にキーワードを置き換える。柏・流山にしかない話題は除き、重複も除く"""
+    if SITE != "yokohama":
+        return adapt_keywords(keywords)
+    import re as _re_kw
+    out, seen = [], set()
+    for k in keywords:
+        blob = f"{k['keyword']} {k['title']}"
+        if _re_kw.search(r"柏の葉|流山|つくばエクスプレス|柏駅", blob):
+            continue
+        k = dict(k)
+        for f in ("keyword", "title", "persona"):
+            if isinstance(k.get(f), str):
+                k[f] = adapt_for_site(k[f]).replace("千葉県", "神奈川県").replace("千葉", "神奈川").replace("柏", "横浜")
+        if k["keyword"] in seen:
+            continue
+        seen.add(k["keyword"])
+        out.append(k)
+    return out
+
+
+HOPE_SERVICE_INFO = adapt_for_site(HOPE_SERVICE_INFO)
+BLOG_RULES = adapt_for_site(BLOG_RULES)
+if SITE == "yokohama":
+    BLOG_RULES += "\n- 地域は「横浜市」を基本に、区名（港北区・青葉区・戸塚区など）も自然に入れる\n"
+
+
 # フォーマット別の書き方ガイド
 FORMAT_GUIDE = {
     "解説記事":    "原因→症状→対処法の流れで専門知識を平易に（約2500字）",
@@ -240,6 +293,7 @@ HTML形式で記事本文のみを出力してください。
 メタディスクリプション（120字以内）: （検索意図に応答する文）
 """
 
+    prompt = adapt_for_site(prompt)
     print(f"📝 Claude APIで記事を生成中: {kw['title']}")
     message = client.messages.create(
         model="claude-sonnet-4-6",
@@ -542,7 +596,7 @@ def main():
         "wp_url": wp_url_env,
         "post_link": post_url,
     }
-    with open("last_post_info.json", "w", encoding="utf-8") as f:
+    with open("last_post_info_yokohama.json" if SITE == "yokohama" else "last_post_info.json", "w", encoding="utf-8") as f:
         json.dump(last_post, f, ensure_ascii=False, indent=2)
     print(f"💾 投稿情報を last_post_info.json に保存しました")
 
