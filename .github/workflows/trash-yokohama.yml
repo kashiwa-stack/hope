@@ -1,36 +1,19 @@
 name: 横浜の指定記事をゴミ箱へ
 on: workflow_dispatch
-permissions:
-  contents: write
 jobs:
   trash:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: 本文を表示
+      - name: 下書き3128を公開
         env:
           WP_URL: ${{ secrets.WP_URL_YOKOHAMA }}
           WP_USERNAME: ${{ secrets.WP_USERNAME_YOKOHAMA }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD_YOKOHAMA }}
         run: |
           python3 - <<'PY'
-          import os, re, base64, requests
+          import os, base64, requests
           u = os.environ["WP_URL"].rstrip("/")
           h = {"Authorization": "Basic " + base64.b64encode((os.environ["WP_USERNAME"] + ":" + os.environ["WP_APP_PASSWORD"]).encode()).decode()}
-          r = requests.delete(u + "/wp-json/wp/v2/posts/3126", headers=h, timeout=60)
-          print("trash 3126:", r.status_code)
-          r = requests.get(u + "/wp-json/wp/v2/posts", headers=h, params={"status": "draft", "orderby": "id", "order": "desc", "per_page": 1, "context": "edit"}, timeout=60)
-          j = r.json()[0]
-          body = re.sub(r"\n+", "\n", re.sub(r"<[^>]+>", "", re.sub(r"</(p|h2|h3|li)>|<br\s*/?>", "\n", j["content"]["raw"])))
-          os.makedirs("preview", exist_ok=True)
-          open("preview/draft.txt", "w", encoding="utf-8").write("ID " + str(j["id"]) + "\n" + j["title"]["raw"] + "\n\n" + body)
-          print("saved", j["id"])
+          r = requests.post(u + "/wp-json/wp/v2/posts/3128", headers=h, json={"status": "publish"}, timeout=60)
+          print(r.status_code, r.json().get("status"), r.json().get("link"))
           PY
-      - name: 保存
-        run: |
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add preview/draft.txt
-          git commit -m "preview draft" || true
-          git pull --rebase || true
-          git push || true
