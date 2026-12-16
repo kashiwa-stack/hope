@@ -210,17 +210,25 @@ def load_keywords():
     return keywords
 
 
-def load_used_keywords():
-    """使用済みキーワードのIDリストを読み込む"""
-    if Path(USED_FILE).exists():
-        with open(USED_FILE, "r", encoding="utf-8") as f:
+def _read_used(path):
+    if Path(path).exists():
+        with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
     return []
 
 
+def load_used_keywords():
+    """使用済みキーワードのIDリストを読み込む。
+    柏と横浜で同じ話題を書かないよう、両方のサイトの使用済みをまとめて返す"""
+    used = []
+    for p in ("used_keywords.json", "used_keywords_yokohama.json"):
+        used.extend(_read_used(p))
+    return sorted(set(used))
+
+
 def save_used_keyword(no):
-    """使用したキーワードIDを記録する"""
-    used = load_used_keywords()
+    """使用したキーワードIDを、このサイト用のファイルに記録する"""
+    used = _read_used(USED_FILE)
     if no not in used:
         used.append(no)
     with open(USED_FILE, "w", encoding="utf-8") as f:
