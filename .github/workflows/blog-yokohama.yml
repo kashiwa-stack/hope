@@ -1,0 +1,59 @@
+name: HOPE横浜 ブログ自動投稿
+
+on:
+  schedule:
+    # 日本時間 毎日11時に確認。前回の公開から3日以上たっていたら、新記事を生成して公開する
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      status:
+        description: '新記事の状態（試すときは draft にすると下書きで保存されます）'
+        default: 'publish'
+        type: choice
+        options:
+          - publish
+          - draft
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blog-repo-push
+  cancel-in-progress: false
+
+jobs:
+  post-blog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: リポジトリをチェックアウト
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 をセットアップ
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: パッケージをインストール
+        run: pip install -r requirements.txt
+
+      - name: 横浜サイトに新記事を投稿（3日おき）
+        env:
+          SITE: yokohama
+          MIN_ARTICLE_ID: '832'
+          PUBLISH_DRAFTS: '0'
+          NEW_POST_STATUS: ${{ inputs.status }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          WP_URL: ${{ secrets.WP_URL_YOKOHAMA }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME_YOKOHAMA }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD_YOKOHAMA }}
+        run: python daily_publish.py
+
+      - name: 使用済みキーワードを保存
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Actions Bot"
+          git add used_keywords_yokohama.json last_post_info_yokohama.json 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "✅ 横浜ブログ投稿完了: $(date '+%Y-%m-%d')"
+          git pull --rebase || true
+          git push
