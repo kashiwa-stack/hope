@@ -1,0 +1,19 @@
+name: 横浜の指定記事をゴミ箱へ
+on: workflow_dispatch
+jobs:
+  trash:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ゴミ箱に移動（復元可能）
+        env:
+          WP_URL: ${{ secrets.WP_URL_YOKOHAMA }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME_YOKOHAMA }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD_YOKOHAMA }}
+        run: |
+          python3 - <<'PY'
+          import os, base64, requests
+          u = os.environ["WP_URL"].rstrip("/")
+          t = base64.b64encode((os.environ["WP_USERNAME"] + ":" + os.environ["WP_APP_PASSWORD"]).encode()).decode()
+          r = requests.delete(u + "/wp-json/wp/v2/posts/3123", headers={"Authorization": "Basic " + t}, timeout=60)
+          print(r.status_code, r.text[:150])
+          PY
