@@ -14,8 +14,9 @@ import requests
 
 WP_URL = os.environ["WP_URL"].rstrip("/")
 GAP_DAYS = 3  # 下書きがなくなった後の更新間隔（日）
-MIN_ARTICLE_ID = 3000  # 自動生成した記事のID（これより小さい下書きはブログ記事ではないので公開しない）
-NEVER_PUBLISH = [222]  # 公開してはいけないページ（テーマのダミーページ）。公開されていたら下書きに戻す
+MIN_ARTICLE_ID = int(os.environ.get("MIN_ARTICLE_ID", "3000"))  # これより小さいIDは自動生成記事ではないので触らない
+NEVER_PUBLISH = [222] if os.environ.get("SITE", "kashiwa") == "kashiwa" else []  # 公開してはいけないページ（柏のテーマのダミーページ）
+PUBLISH_DRAFTS = os.environ.get("PUBLISH_DRAFTS", "1") == "1"  # 0なら下書きは公開せず、新記事の生成だけ行う（横浜）
 
 
 def auth():
@@ -134,7 +135,7 @@ def main():
     if published_within_hours(6):
         print("⏭️ 直近6時間以内に公開済みなので、今回は公開しません（二重公開の防止）")
         return
-    drafts = [d for d in get_posts("draft", "asc", per_page=100) if d["id"] >= MIN_ARTICLE_ID]
+    drafts = [d for d in get_posts("draft", "asc", per_page=100) if d["id"] >= MIN_ARTICLE_ID] if PUBLISH_DRAFTS else []
     if drafts:
         print("📋 下書きが残っているので、古い1本を公開します")
         publish(drafts[0])
@@ -151,7 +152,7 @@ def main():
             return
 
     print("📝 新しい記事を生成して公開します")
-    os.environ["WP_POST_STATUS"] = "publish"
+    os.environ["WP_POST_STATUS"] = os.environ.get("NEW_POST_STATUS") or "publish"
     import auto_blog
     auto_blog.main()
 
