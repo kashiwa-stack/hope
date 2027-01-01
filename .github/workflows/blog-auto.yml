@@ -13,6 +13,11 @@ on:
 permissions:
   contents: write
 
+# 横浜のブログ投稿と同時に動かないよう、順番待ちにする
+concurrency:
+  group: blog-repo-push
+  cancel-in-progress: false
+
 jobs:
   post-blog:
     runs-on: ubuntu-latest
@@ -49,4 +54,5 @@ jobs:
           git config --local user.name "GitHub Actions Bot"
           git add used_keywords.json last_post_info.json
           git diff --staged --quiet || git commit -m "✅ ブログ投稿完了: $(date '+%Y-%m-%d')"
+          git pull --rebase origin main
           git push
