@@ -11,6 +11,19 @@ import base64
 from datetime import datetime, timezone, timedelta
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+# サイトに一時的につながらないときは、間をあけて最大3回やり直す
+# （このファイルの送信は既存記事の更新だけなので、やり直しても記事は二重にならない）
+http = requests.Session()
+http.mount("https://", HTTPAdapter(max_retries=Retry(
+    total=3,
+    backoff_factor=10,
+    status_forcelist=[500, 502, 503, 504],
+    allowed_methods=None,
+    raise_on_status=False,
+)))
 
 WP_URL = os.environ["WP_URL"].rstrip("/")
 RAMP_UNTIL_TOTAL = int(os.environ.get("RAMP_UNTIL_TOTAL", "0"))  # 公開済みがこの本数になるまでは、間隔をあけずに公開する（0なら使わない）
@@ -27,7 +40,7 @@ def auth():
 
 
 def get_posts(status, order, per_page=1):
-    r = requests.get(
+    r = http.get(
         f"{WP_URL}/wp-json/wp/v2/posts",
         headers=auth(),
         params={
@@ -68,7 +81,7 @@ def publish(post):
     if has_symbols(raw):
         data["content"] = clean_content(raw)
         print("   ℹ️ # や ** などの記号をHTMLに直して公開します")
-    r = requests.post(
+    r = http.post(
         f"{WP_URL}/wp-json/wp/v2/posts/{post['id']}",
         headers={**auth(), "Content-Type": "application/json"},
         json=data,
@@ -85,7 +98,7 @@ def fix_recent_published():
         raw = p.get("content", {}).get("raw", "")
         if p["id"] in NEVER_PUBLISH or p["id"] < MIN_ARTICLE_ID or not has_symbols(raw):
             continue
-        r = requests.post(
+        r = http.post(
             f"{WP_URL}/wp-json/wp/v2/posts/{p['id']}",
             headers={**auth(), "Content-Type": "application/json"},
             json={"content": clean_content(raw)},
@@ -97,14 +110,14 @@ def fix_recent_published():
 
 def revert_never_publish():
     for pid in NEVER_PUBLISH:
-        r = requests.get(
+        r = http.get(
             f"{WP_URL}/wp-json/wp/v2/posts/{pid}",
             headers=auth(),
             params={"context": "edit", "_fields": "id,status"},
             timeout=60,
         )
         if r.ok and r.json().get("status") == "publish":
-            requests.post(
+            http.post(
                 f"{WP_URL}/wp-json/wp/v2/posts/{pid}",
                 headers={**auth(), "Content-Type": "application/json"},
                 json={"status": "draft"},
@@ -115,7 +128,7 @@ def revert_never_publish():
 
 def published_within_hours(hours=6):
     """直近hours時間以内にブログ記事（IDがMIN_ARTICLE_ID以上）を公開済みか"""
-    r = requests.get(
+    r = http.get(
         f"{WP_URL}/wp-json/wp/v2/posts",
         headers=auth(),
         params={"status": "publish", "orderby": "date", "order": "desc", "per_page": 20, "_fields": "id,date_gmt"},
@@ -132,7 +145,7 @@ def published_within_hours(hours=6):
 
 def count_published():
     """公開済みの記事の合計数"""
-    r = requests.get(
+    r = http.get(
         f"{WP_URL}/wp-json/wp/v2/posts",
         headers=auth(),
         params={"status": "publish", "per_page": 1, "_fields": "id"},
